@@ -161,12 +161,12 @@ class __PulseClassicGiftPresentationState
         fit: StackFit.expand,
         children: [
           if (controller != null && !failed) ...[
-            // Fill the live canvas edge to edge so no letterbox frame appears.
+            // Preserve the full gift video without cropping its edges.
             Positioned.fill(
               child: Video(
                 controller: controller!,
                 controls: NoVideoControls,
-                fit: BoxFit.cover,
+                fit: BoxFit.contain,
               ),
             ),
             Positioned(
