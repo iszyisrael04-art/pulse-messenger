@@ -23,7 +23,7 @@ Only active authenticated accounts can create orders, inspect their own payments
 
 Webhooks verify HMAC-SHA256 over JSON.stringify(payload.data), then re-query GET /charges/:reference. A successful signature or redirect alone never credits coins. Both amount and amount_paid must exactly match the stored NGN quote. Underpayment, overpayment, wrong currency/reference, pending states and test receipts cannot fulfill a live order. Exceptional over/underpayment requires merchant review rather than automatic credit.
 
-Test mode uses sk_test_ keys and test-checkout.korapay.com; simulated transactions never create/fulfill live orders or credit coins. No new withdrawal/payout integration is included; current withdrawal controls remain unchanged. Approval of merchant KYC alone does not prove an end-to-end Pulse purchase works.
+Test mode uses sk_test_ keys. Korapay returns its hosted checkout URL at checkout.korapay.com; test and live behavior are separated by the server-side key/mode settings. Simulated transactions never create/fulfill live orders or credit coins. No new withdrawal/payout integration is included; current withdrawal controls remain unchanged. Approval of merchant KYC alone does not prove an end-to-end Pulse purchase works.
 
 ## Acceptance
 
