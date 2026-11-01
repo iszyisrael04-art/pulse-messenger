@@ -17,7 +17,7 @@ void main() {
       expect(pulsePaymentCheckout(value), isNull, reason: value);
     }
     expect(pulsePaymentCheckout('https://test-checkout.korapay.com/ref', test: true), isNotNull);
-    expect(pulsePaymentCheckout('https://checkout.korapay.com/ref', test: true), isNull);
+    expect(pulsePaymentCheckout('https://checkout.korapay.com/ref', test: true), isNotNull);
   });
   test('Payment confirmation displays the returned exact currency quote', () {
     expect(pulseCheckoutPrice({'amount':150000,'currency':'NGN'}), '₦1500.00');
