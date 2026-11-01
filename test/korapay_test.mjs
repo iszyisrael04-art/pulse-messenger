@@ -18,6 +18,7 @@ assert(!koraUrl('https://checkout.korapay.com.evil.test/ref'));
 assert(!koraUrl('https://user@checkout.korapay.com/ref'));
 assert(!koraUrl('https://test-checkout.korapay.com/ref'));
 assert(koraUrl('https://test-checkout.korapay.com/ref',true));
+assert(koraUrl('https://checkout.korapay.com/ref/pay',true),'Korapay documents the same hosted checkout hostname in test mode');
 let order={id,user_id:user,sku:'coins_100',coins:100,usd_cents:100,charge_minor:45000,currency:'NGN',state:'pending',checkout_url:null};
 let receipt={reference:id,status:'success',currency:'NGN',amount:'450.00',amount_paid:'450.00'};
 assert(koraMatches(receipt,order));
@@ -124,10 +125,10 @@ assert.equal((await response.json()).code,'korapay_test_configuration','configur
 const workingTest=makeKoraHandler(n=>({...values,KORAPAY_SECRET_KEY:'sk_test_fixture_only',KORAPAY_MODE:'test'})[n],()=>client,async(url,options)=>{
  const payload=JSON.parse(options.body);
  assert.equal(payload.amount,100);assert.equal(payload.currency,'NGN');
- return new Response(JSON.stringify({status:true,data:{reference:payload.reference,checkout_url:'https://test-checkout.korapay.com/'+payload.reference+'/pay'}}));
+ return new Response(JSON.stringify({status:true,data:{reference:payload.reference,checkout_url:'https://checkout.korapay.com/'+payload.reference+'/pay'}}));
 });
 response=await workingTest(request({action:'start-test',email:'fixture@example.invalid'}));
 assert.equal(response.status,200);data=await response.json();
 assert.equal(data.purchases_enabled,false);assert.equal(data.sandbox,true);
-assert(data.checkout_url.startsWith('https://test-checkout.korapay.com/'));
+assert(data.checkout_url.startsWith('https://checkout.korapay.com/'));
 console.log('PASS isolated price quota, configuration diagnostics and sandbox initialization');
