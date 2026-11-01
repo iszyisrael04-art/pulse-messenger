@@ -161,12 +161,12 @@ class __PulseClassicGiftPresentationState
         fit: StackFit.expand,
         children: [
           if (controller != null && !failed) ...[
-            // Preserve the whole wildlife frame. No replacement background or filter.
-            Center(
+            // Fill the live canvas edge to edge so no letterbox frame appears.
+            Positioned.fill(
               child: Video(
                 controller: controller!,
                 controls: NoVideoControls,
-                fit: BoxFit.contain,
+                fit: BoxFit.cover,
               ),
             ),
             Positioned(
