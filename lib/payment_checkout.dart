@@ -1,7 +1,7 @@
 Uri? pulsePaymentCheckout(String value, {bool test = false}) {
   final url = Uri.tryParse(value);
   final hosts = test
-      ? const {'sandbox-pay.squadco.com', 'test-checkout.korapay.com'}
+      ? const {'sandbox-pay.squadco.com', 'checkout.korapay.com', 'test-checkout.korapay.com'}
       : const {'pay.squadco.com', 'checkout.korapay.com'};
   if (url == null || url.scheme != 'https' || !hosts.contains(url.host) ||
       url.userInfo.isNotEmpty || url.hasPort) return null;
