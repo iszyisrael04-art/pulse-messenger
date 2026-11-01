@@ -10,7 +10,11 @@ export function koraConfig(env) {
  return {key,live,test,rate,enabled:live&&env('KORAPAY_LIVE_ENABLED')==='true'&&rateReady};
 }
 export function koraUrl(value,test=false) {
- try{const u=new URL(value);return u.protocol==='https:'&&u.hostname===(test?'test-checkout.korapay.com':'checkout.korapay.com')&&!u.username&&!u.password&&!u.port?u.href:null;}catch{return null;}
+ try {
+  const u=new URL(value);
+  const hosts=test?['checkout.korapay.com','test-checkout.korapay.com']:['checkout.korapay.com'];
+  return u.protocol==='https:'&&hosts.includes(u.hostname)&&!u.username&&!u.password&&!u.port?u.href:null;
+ } catch { return null; }
 }
 export function koraMinor(value) {
  if(typeof value!=='number'&&typeof value!=='string')return null;
