@@ -12,7 +12,7 @@ class PulseProfileHero extends StatelessWidget {
     required this.following,
     required this.followers,
     required this.likes,
-    required this.liveLikes,
+    this.liveLikes = 0,
     required this.actions,
     this.verified = false,
     this.onEdit,
