@@ -1,6 +1,3 @@
-import 'dart:async';
-import 'dart:ui' as ui;
-
 import 'legendary_overlay.dart';
 import 'legendary_catalog.dart';
 import 'gift_assets.dart';
@@ -41,19 +38,6 @@ class _PulseGiftGalleryState extends State<PulseGiftGallery> {
   late String recipient = widget.recipient;
   String tab = 'All';
   Map? selected;
-  @override
-  void initState() {
-    super.initState();
-    if (!ui.ImageFilter.isShaderFilterSupported &&
-        widget.gifts.any((g) => g['sku'] == 'legend_lion_king')) {
-      unawaited(() async {
-        try {
-          await PulseLegendaryBytes.load('legend_lion_king');
-        } catch (_) {}
-      }());
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final items = widget.gifts
