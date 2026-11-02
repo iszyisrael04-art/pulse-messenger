@@ -89,6 +89,18 @@ jobs:
 
           test -f "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties"
 
+      - name: Reclaim disk space for Android build
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/powershell /usr/local/lib/android/sdk/emulator /usr/local/lib/android/sdk/system-images /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          for directory in "$ANDROID_HOME"/ndk/*; do
+            if [ -d "$directory" ] && [ "$(basename "$directory")" != "28.2.13676358" ]; then
+              sudo rm -rf "$directory"
+            fi
+          done
+          df -h /
+
       - name: Build Android beta APK
         run: flutter build apk --debug --dart-define-from-file=config.example.json
 
