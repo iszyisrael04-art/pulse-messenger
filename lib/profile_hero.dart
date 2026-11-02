@@ -12,6 +12,7 @@ class PulseProfileHero extends StatelessWidget {
     required this.following,
     required this.followers,
     required this.likes,
+    required this.liveLikes,
     required this.actions,
     this.verified = false,
     this.onEdit,
@@ -19,7 +20,7 @@ class PulseProfileHero extends StatelessWidget {
   });
   final Widget background, avatar;
   final String displayName, username;
-  final Object? following, followers, likes;
+  final Object? following, followers, likes, liveLikes;
   final List<Widget> actions;
   final bool verified;
   final VoidCallback? onEdit;
@@ -32,6 +33,7 @@ class PulseProfileHero extends StatelessWidget {
         'Following': following,
         'Followers': followers,
         'Likes': likes,
+        'LIVE Likes': liveLikes,
       }.entries)
         Expanded(
           child: Padding(
