@@ -15,9 +15,11 @@ class LegendaryTests(unittest.TestCase):
     self.assertEqual(b[:4],b'RIFF');self.assertEqual(b[8:12],b'WEBP');self.assertIn(b'ANIM',b);self.assertIn(b'ANMF',b);self.assertIn(b'ALPH',b)
    elif row['path'].endswith(('.m4a','.mp4')):self.assertEqual(b[4:8],b'ftyp')
    else:self.assertEqual(struct.unpack('>II',b[16:24]),(192,192))
- def test_no_cloud_matting_or_untrusted_effect_urls_in_player(self):
+ def test_regular_video_player_has_cleanup_and_uses_existing_clip(self):
   code=(ROOT/'lib/legendary_overlay.dart').read_text()
   self.assertNotIn('http://',code);self.assertNotIn('https://',code)
-  self.assertIn('codec.dispose()',code);self.assertIn('old?.dispose()',code)
-  self.assertIn('targetWidth:480',code.replace(' ',''))
+  self.assertIn('package:media_kit_video/media_kit_video.dart',code)
+  self.assertIn('Video(',code);self.assertIn('Media(\'asset:///assets/gifts/${_sku}_packed.mp4\')',code)
+  self.assertIn('player?.dispose()',code)
+  self.assertNotIn('Opacity(',code)
 if __name__=='__main__':unittest.main()
