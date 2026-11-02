@@ -221,7 +221,7 @@ class _PulseShopPageState extends State<PulseShopPage> {
                     child: const Text('Withdraw P-coins'),
                   ),
                   const Text(
-                    'Open Withdraw P-coins to see available earnings and bank payout status. Withdrawals are disabled while payment setup is pending.',
+                    'Open Withdraw P-coins to see available earnings and bank payout status. Withdrawals are disabled until live payment setup is complete.',
                   ),
                 ],
               ),
@@ -255,11 +255,11 @@ class _PulseShopPageState extends State<PulseShopPage> {
                         );
                         await load();
                       },
-                child: Text(paymentsEnabled ? 'Buy' : 'Setup pending'),
+                child: Text(paymentsEnabled ? 'Buy' : 'Live setup pending'),
               ),
             ),
           const Text(
-            'Real coin purchases stay unavailable until verified live checkout is enabled. Sandbox payments never credit coins.',
+            'Live coin checkout is not enabled yet. Pulse is currently in Kora sandbox mode, so test payments will never add coins. Coin purchases unlock after Kora live checkout is activated and live credentials are enabled.',
           ),
           const SizedBox(height: 20),
           FilledButton.icon(
