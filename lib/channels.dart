@@ -1905,12 +1905,18 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
       }
     } catch (_) {
       liveLikeQueue.insert(0, burst);
-      if (mounted) setState(() => error = 'LIVE likes are retrying…');
-      likeFlushTimer?.cancel();
-      likeFlushTimer = Timer(const Duration(seconds: 2), _flushLiveLikeBursts);
+      if (mounted) {
+        setState(() => error = 'LIVE likes are retrying…');
+        likeFlushTimer?.cancel();
+        likeFlushTimer = Timer(
+          const Duration(seconds: 2),
+          _flushLiveLikeBursts,
+        );
+      }
     } finally {
       flushingLiveLikes = false;
-      if (liveLikeQueue.isNotEmpty &&
+      if (mounted &&
+          liveLikeQueue.isNotEmpty &&
           connected &&
           !liveEnded &&
           likeFlushTimer?.isActive != true) {
