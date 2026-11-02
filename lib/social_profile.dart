@@ -121,6 +121,15 @@ class _SocialProfileState extends State<SocialProfile> {
     try {
       final user = widget.user;
       final result = await widget.store.profile(user);
+      final profileData = Map<String, dynamic>.from(result as Map);
+      try {
+        final liveLikes = await widget.store.repo.rpc('profile_live_likes', {
+          'p_user': user,
+        });
+        profileData['live_likes'] = (liveLikes as num?)?.toInt() ?? 0;
+      } catch (_) {
+        profileData['live_likes'] = 0;
+      }
       final identity = await widget.store.repo.rpc('profile_features', {
         'p_user': widget.user,
       });
@@ -136,7 +145,7 @@ class _SocialProfileState extends State<SocialProfile> {
           : false;
       if (!mounted || user != widget.user) return;
       setState(() {
-        profile = result;
+        profile = profileData;
         liveSession = live is Map ? live['session'] as Map? : null;
         profileStyle = style;
         features = identity is Map ? identity : {};
@@ -583,6 +592,7 @@ class _SocialProfileState extends State<SocialProfile> {
           following: p['following'],
           followers: p['followers'],
           likes: p['likes'] ?? p['analytics']?['likes'],
+          liveLikes: p['live_likes'],
           verified: p['verified'] == true,
           signal: features['signal'] as String?,
           onEdit: mine ? editProfile : null,

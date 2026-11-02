@@ -33,6 +33,7 @@ class _PulseReelsState extends State<PulseReels> with WidgetsBindingObserver {
   final prefetch = PulseReelPrefetch();
   File? activeCache;
   String? likedAnimationPost;
+  int likeAnimationNonce = 0;
   Timer? likeAnimationTimer;
   final likingPosts = <String>{};
   Player? player;
@@ -78,7 +79,10 @@ class _PulseReelsState extends State<PulseReels> with WidgetsBindingObserver {
 
   Future<void> doubleTapLike(Map<String, dynamic> post) async {
     final id = post['id'] as String;
-    setState(() => likedAnimationPost = id);
+    setState(() {
+      likedAnimationPost = id;
+      likeAnimationNonce++;
+    });
     likeAnimationTimer?.cancel();
     likeAnimationTimer = Timer(const Duration(milliseconds: 750), () {
       if (mounted) setState(() => likedAnimationPost = null);
@@ -508,12 +512,20 @@ class _PulseReelsState extends State<PulseReels> with WidgetsBindingObserver {
                             ),
                           ),
                         if (likedAnimationPost == post['id'])
-                          const Center(
+                          Center(
                             child: IgnorePointer(
-                              child: Icon(
-                                Icons.favorite,
-                                size: 110,
-                                color: Colors.pinkAccent,
+                              child: TweenAnimationBuilder<double>(
+                                key: ValueKey('reel-like-$likeAnimationNonce'),
+                                tween: Tween(begin: .25, end: 1),
+                                duration: const Duration(milliseconds: 420),
+                                curve: Curves.elasticOut,
+                                builder: (context, scale, child) =>
+                                    Transform.scale(scale: scale, child: child),
+                                child: const Icon(
+                                  Icons.favorite,
+                                  size: 110,
+                                  color: Colors.pinkAccent,
+                                ),
                               ),
                             ),
                           ),

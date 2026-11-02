@@ -1169,6 +1169,12 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
   Map<String, dynamic> liveBattle = {};
   String liveStyle = 'classic';
   Timer? likeTimer;
+  Timer? likeFlushTimer;
+  int likeBurstCount = 0, pendingLiveLikes = 0;
+  int? optimisticLiveLikes;
+  String? pendingLiveLikeEventId;
+  final liveLikeQueue = <Map<String, dynamic>>[];
+  bool flushingLiveLikes = false;
   String liveOwnerLabel = 'The host';
   DateTime lastPermissionSync = DateTime.fromMillisecondsSinceEpoch(0);
   List<Map<String, dynamic>> chat = [];
@@ -1832,15 +1838,94 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> likeLive() async {
+  void likeLive() {
     if (!connected || liveEnded) return;
-    setState(() => likeBurst = true);
+    setState(() {
+      likeBurst = true;
+      likeBurstCount++;
+      optimisticLiveLikes =
+          (optimisticLiveLikes ?? (tools['likes'] as num? ?? 0).toInt()) + 1;
+    });
     likeTimer?.cancel();
     likeTimer = Timer(const Duration(milliseconds: 700), () {
-      if (mounted) setState(() => likeBurst = false);
+      if (mounted) {
+        setState(() {
+          likeBurst = false;
+          likeBurstCount = 0;
+        });
+      }
     });
-    if (tools['liked'] == true || liveActionBusy) return;
-    await liveAction('like', data: {'enabled': true});
+    if (pendingLiveLikes == 0) {
+      pendingLiveLikeEventId = const Uuid().v4();
+    }
+    pendingLiveLikes++;
+    likeFlushTimer?.cancel();
+    likeFlushTimer = Timer(
+      const Duration(milliseconds: 320),
+      _queueLiveLikeBurst,
+    );
+  }
+
+  void _queueLiveLikeBurst() {
+    if (pendingLiveLikes <= 0 || pendingLiveLikeEventId == null) return;
+    liveLikeQueue.add({
+      'count': pendingLiveLikes,
+      'event_id': pendingLiveLikeEventId,
+    });
+    pendingLiveLikes = 0;
+    pendingLiveLikeEventId = null;
+    unawaited(_flushLiveLikeBursts());
+  }
+
+  Future<void> _flushLiveLikeBursts() async {
+    if (flushingLiveLikes ||
+        liveLikeQueue.isEmpty ||
+        !connected ||
+        liveEnded) {
+      return;
+    }
+    flushingLiveLikes = true;
+    final burst = liveLikeQueue.removeAt(0);
+    try {
+      await widget.repo.rpc('live_tools', {
+        'p_action': 'like',
+        'p_session': widget.sessionId,
+        'p_data': burst,
+      });
+      final info = await widget.repo.rpc('live_tools', {
+        'p_action': 'info',
+        'p_session': widget.sessionId,
+      });
+      if (mounted) {
+        setState(() {
+          tools = Map<String, dynamic>.from(info as Map);
+          optimisticLiveLikes = null;
+          if (error == 'LIVE likes are retrying…') error = null;
+        });
+      }
+    } catch (_) {
+      liveLikeQueue.insert(0, burst);
+      if (mounted) {
+        setState(() => error = 'LIVE likes are retrying…');
+        likeFlushTimer?.cancel();
+        likeFlushTimer = Timer(
+          const Duration(seconds: 2),
+          _flushLiveLikeBursts,
+        );
+      }
+    } finally {
+      flushingLiveLikes = false;
+      if (mounted &&
+          liveLikeQueue.isNotEmpty &&
+          connected &&
+          !liveEnded &&
+          likeFlushTimer?.isActive != true) {
+        likeFlushTimer = Timer(
+          const Duration(milliseconds: 100),
+          _flushLiveLikeBursts,
+        );
+      }
+    }
   }
 
   Future<void> send() async {
@@ -1865,6 +1950,8 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
   void dispose() {
     timer?.cancel();
     likeTimer?.cancel();
+    likeFlushTimer?.cancel();
+    _queueLiveLikeBurst();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(WakelockPlus.disable().catchError((_) {}));
     shutdownFuture ??= shutdown();
@@ -1993,12 +2080,37 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
                   ),
                 ),
               if (likeBurst)
-                const Center(
+                Center(
                   child: IgnorePointer(
-                    child: Icon(
-                      Icons.favorite,
-                      color: Colors.pinkAccent,
-                      size: 96,
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey('live-like-$likeBurstCount'),
+                      tween: Tween(begin: .35, end: 1),
+                      duration: const Duration(milliseconds: 420),
+                      curve: Curves.elasticOut,
+                      builder: (context, scale, child) =>
+                          Transform.scale(scale: scale, child: child),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.favorite,
+                            color: Colors.pinkAccent,
+                            size: 96,
+                          ),
+                          if (likeBurstCount > 1)
+                            Text(
+                              ' ×$likeBurstCount',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 25,
+                                fontWeight: FontWeight.w900,
+                                shadows: [
+                                  Shadow(color: Colors.black87, blurRadius: 8),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -2046,7 +2158,11 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
                     ),
                     name: liveOwnerLabel,
                     viewers: viewers,
-                    likes: (tools['likes'] as num? ?? 0).toInt(),
+                    likes: optimisticLiveLikes != null &&
+                            optimisticLiveLikes! >
+                                (tools['likes'] as num? ?? 0).toInt()
+                        ? optimisticLiveLikes!
+                        : (tools['likes'] as num? ?? 0).toInt(),
                     openProfile: () {
                       if (hostId != null) openProfile(hostId!);
                     },
