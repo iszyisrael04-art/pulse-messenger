@@ -1899,7 +1899,9 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
       if (mounted) {
         setState(() {
           tools = Map<String, dynamic>.from(info as Map);
-          optimisticLiveLikes = null;
+          if (pendingLiveLikes == 0 && liveLikeQueue.isEmpty) {
+            optimisticLiveLikes = null;
+          }
           if (error == 'LIVE likes are retrying…') error = null;
         });
       }
