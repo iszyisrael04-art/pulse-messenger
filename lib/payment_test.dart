@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 import 'package:url_launcher/url_launcher.dart';
 import 'repository.dart';
@@ -132,6 +133,22 @@ class _PulsePaymentTestPageState extends State<PulsePaymentTestPage> {
         ),
         if (reference != null) ...[
           const SizedBox(height: 12),
+          const Text('Kora transaction reference'),
+          SelectableText(reference!),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: reference!));
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Reference copied')),
+                );
+              },
+              icon: const Icon(Icons.copy),
+              label: const Text('Copy reference for Kora support'),
+            ),
+          ),
           OutlinedButton(
             onPressed: busy ? null : () => run(verify: true),
             child: Text(busy && verifying ? 'Verifying…' : 'Verify test'),
