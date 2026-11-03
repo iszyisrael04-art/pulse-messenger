@@ -103,11 +103,13 @@ class _SocialFeedState extends State<SocialFeed> {
       if (widget.profileHeader != null)
         SliverToBoxAdapter(child: widget.profileHeader),
       SliverGrid(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          mainAxisSpacing: 2,
-          crossAxisSpacing: 2,
-          childAspectRatio: .72,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: widget.kind == 'reel'
+              ? (MediaQuery.sizeOf(context).width < 600 ? 2 : 3)
+              : 3,
+          mainAxisSpacing: 4,
+          crossAxisSpacing: 4,
+          childAspectRatio: widget.kind == 'reel' ? .62 : .72,
         ),
         delegate: SliverChildBuilderDelegate((context, index) {
           final post = feed.rows[index];
