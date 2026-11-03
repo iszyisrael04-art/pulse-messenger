@@ -6,10 +6,26 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
+  prepare_release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the private beta download page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: pulse-beta-latest
+        run: |
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --prerelease \
+              --title "Pulse Beta (latest)" \
+              --notes "Latest Android and Windows beta builds for Pulse."
+          fi
+
   android:
+    needs: prepare_release
     runs-on: ubuntu-latest
 
     steps:
@@ -102,17 +118,18 @@ jobs:
           df -h /
 
       - name: Build Android beta APK
-        run: flutter build apk --debug --dart-define-from-file=config.example.json
+        run: flutter build apk --debug --build-number=${{ github.run_number }} --dart-define-from-file=config.example.json
 
-      - name: Upload Android application
-        uses: actions/upload-artifact@v4
-        with:
-          name: Pulse-Android-Beta
-          path: |
-            build/app/outputs/flutter-apk/app-debug.apk
-            pubspec.lock
+      - name: Upload Android APK to the private beta release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: pulse-beta-latest
+        run: |
+          cp build/app/outputs/flutter-apk/app-debug.apk Pulse-Android-Beta.apk
+          gh release upload "$RELEASE_TAG" Pulse-Android-Beta.apk --repo "$GITHUB_REPOSITORY" --clobber
 
   windows:
+    needs: prepare_release
     runs-on: windows-latest
 
     steps:
@@ -180,6 +197,7 @@ jobs:
 
       - name: Save Windows build logs
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: Pulse-Windows-Build-Logs
@@ -194,14 +212,19 @@ jobs:
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" scripts/windows-installer.iss
 
-      - name: Upload Windows application
-        uses: actions/upload-artifact@v4
-        with:
-          name: Pulse-Windows-Beta
-          path: |
-            dist/*.exe
-            build/windows/x64/runner/Release/
-            pubspec.lock
+      - name: Package Windows installer ZIP
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\\*.exe | Select-Object -First 1
+          if (-not $setup) { throw "Windows setup executable was not produced" }
+          Compress-Archive -Path $setup.FullName -DestinationPath "Pulse-Windows-Beta.zip" -CompressionLevel Optimal -Force
+
+      - name: Upload Windows ZIP to the private beta release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: pulse-beta-latest
+        run: gh release upload $env:RELEASE_TAG Pulse-Windows-Beta.zip --repo $env:GITHUB_REPOSITORY --clobber
 
   isolated_backend:
     runs-on: ubuntu-latest
@@ -218,3 +241,18 @@ jobs:
       - run: node test/regional_pricing_test.mjs
       - run: node test/call_push_offline.mjs
       - run: node test/withdrawal_rules_test.mjs
+
+  publish_release:
+    needs: [android, windows, isolated_backend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm latest beta downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: pulse-beta-latest
+        run: |
+          assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          printf '%s\n' "$assets"
+          grep -Fx "Pulse-Android-Beta.apk" <<<"$assets"
+          grep -Fx "Pulse-Windows-Beta.zip" <<<"$assets"
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "Pulse Beta (latest)" --notes "Latest Android and Windows beta builds. Built from $GITHUB_SHA."
