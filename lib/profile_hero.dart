@@ -26,50 +26,60 @@ class PulseProfileHero extends StatelessWidget {
   final VoidCallback? onEdit;
   final String? signal;
 
-  Widget counts() => Row(
-    key: const ValueKey('profile-hero-counts'),
-    children: [
-      for (final entry in {
+  Widget counts() => LayoutBuilder(
+    builder: (context, constraints) {
+      final entries = {
         'Following': following,
         'Followers': followers,
         'Likes': likes,
         'LIVE Likes': liveLikes,
-      }.entries)
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    compactProfileCount(entry.value),
-                    style: const TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w800,
+      }.entries.toList(growable: false);
+      final compact = constraints.maxWidth < 460;
+      final itemWidth = compact
+          ? (constraints.maxWidth - 12) / 2
+          : (constraints.maxWidth - 24) / 4;
+      return Wrap(
+        key: const ValueKey('profile-hero-counts'),
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          for (final entry in entries)
+            SizedBox(
+              width: itemWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      compactProfileCount(entry.value),
+                      style: const TextStyle(
+                        fontSize: 25,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
+                  const SizedBox(height: 4),
+                  Text(
                     entry.key,
-                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Colors.white70,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ),
-    ],
+        ],
+      );
+    },
   );
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final largeText = MediaQuery.textScalerOf(context).scale(16) > 21;
       final portraitSize = constraints.maxWidth < 380 ? 96.0 : 120.0;
       return ClipRect(
         child: DefaultTextStyle.merge(
@@ -166,10 +176,6 @@ class PulseProfileHero extends StatelessWidget {
                                     color: Colors.white70,
                                   ),
                                 ),
-                                if (!largeText) ...[
-                                  const SizedBox(height: 24),
-                                  counts(),
-                                ],
                               ],
                             ),
                           ),
@@ -207,7 +213,8 @@ class PulseProfileHero extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (largeText) ...[const SizedBox(height: 24), counts()],
+                      const SizedBox(height: 22),
+                      counts(),
                     ],
                   ),
                 ),
