@@ -1,5 +1,22 @@
 import 'legendary_catalog.dart';
 
+/// Gift cards must have real packaged artwork; procedural placeholder icons are hidden.
+const pulseGiftPictureSkus = <String>{
+  'rose',
+  'heart',
+  'coffee',
+  'star',
+  'fire',
+  'crown',
+  'pearl',
+  'butterfly',
+  'fireworks',
+  'trophy',
+};
+
+bool pulseGiftHasPicture(String sku) =>
+    pulseGiftPictureSkus.contains(sku) || pulseCinematicGifts.containsKey(sku);
+
 /// Reviewed wildlife footage only. Gift events cannot supply media URLs.
 const pulseGiftMovies = <String, String>{
   'lion': 'lion',
