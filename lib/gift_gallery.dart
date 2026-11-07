@@ -41,6 +41,7 @@ class _PulseGiftGalleryState extends State<PulseGiftGallery> {
   @override
   Widget build(BuildContext context) {
     final items = widget.gifts
+        .where((g) => pulseGiftHasPicture(g['sku']?.toString() ?? ''))
         .where((g) => !const {'lion', 'royal_lions', 'gorilla', 'thunder_falcon'}.contains(g['sku']))
         .where(
           (g) =>
