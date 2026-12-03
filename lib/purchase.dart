@@ -41,7 +41,6 @@ class _PulsePurchasePageState extends State<PulsePurchasePage> {
         setState(() => message = 'Enter a receipt email.');
         return;
       }
-      if (!verify) setState(() => started = true);
       final r = await widget.repo.db.functions
           .invoke(
             'pulse-payments',
@@ -87,16 +86,18 @@ class _PulsePurchasePageState extends State<PulsePurchasePage> {
           ),
         );
         if (confirmed != true || !mounted) return;
-        final opened = await launchUrl(
-          url,
-          mode: LaunchMode.externalApplication,
-        );
-        if (mounted)
-          setState(
-            () => message = opened
-                ? 'Complete checkout in your browser, return and verify. If checking takes time, do not pay again.'
-                : 'Could not open checkout. You can still verify an existing payment.',
-          );
+        var opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+        if (!opened) {
+          opened = await launchUrl(url, mode: LaunchMode.platformDefault);
+        }
+        if (mounted) {
+          setState(() {
+            started = opened;
+            message = opened
+                ? 'Paystack checkout opened. Complete payment in your browser, then return here and tap Verify payment.'
+                : 'Pulse received the checkout link but could not open it. Check that a browser is installed, then try Continue to checkout again. No payment was started.';
+          });
+        }
       }
     } on FunctionException catch (e) {
       if (mounted)
@@ -105,11 +106,11 @@ class _PulsePurchasePageState extends State<PulsePurchasePage> {
               ? (e.details['error'] ?? 'Checkout unavailable').toString()
               : 'Checkout unavailable.',
         );
-    } catch (_) {
+    } catch (e) {
       if (mounted)
         setState(
           () => message =
-              'Could not confirm this payment. Verify before trying another payment.',
+              'Checkout could not continue: ${e.toString().replaceAll(RegExp(r'\\s+'), ' ').substring(0, e.toString().length > 180 ? 180 : e.toString().length)}. No new payment should be made until this is resolved.',
         );
     } finally {
       if (mounted) setState(() => busy = false);
