@@ -114,6 +114,10 @@ if (JSON.stringify(premium.rows.map(r=>r.coins)) !== '[30000,35000,40000,45000]'
 const retired = await db.query("select sku from pulse_private.gift_catalog where sku in ('lion','royal_lions','gorilla','thunder_falcon') and enabled");
 if (retired.rows.length) throw Error('Retired wildlife remains enabled');
 console.log('PASS premium prices and wildlife retirement');
+await db.exec(fs.readFileSync(root+'/supabase/schema/051_paystack_checkout.sql','utf8'));
+console.log('SCHEMA PASS 051_paystack_checkout.sql');
+await db.exec(fs.readFileSync(root+'/test/paystack_orders_security.sql','utf8'));
+console.log('TEST PASS paystack_orders_security.sql');
 await db.close();
 await import('../live_edge_offline.mjs');
 }catch(e){console.log('BOOTSTRAP FAIL',e.message);process.exit(1);}
