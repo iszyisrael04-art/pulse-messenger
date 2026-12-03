@@ -1,7 +1,6 @@
 import 'regional_pricing.dart';
 import 'package:flutter/material.dart';
 import 'creator_products.dart';
-import 'payment_test.dart';
 import 'purchase.dart';
 import 'social_repository.dart';
 
@@ -122,15 +121,6 @@ class _PulseCreatorAccessPageState extends State<PulseCreatorAccessPage> {
                 ),
               ),
             ],
-            OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => PulsePaymentTestPage(repo: widget.store.repo),
-                ),
-              ),
-              icon: const Icon(Icons.science_outlined),
-              label: const Text('Test checkout (no real money)'),
-            ),
             if (purchases.isNotEmpty) ...[
               const Divider(height: 40),
               Text(
