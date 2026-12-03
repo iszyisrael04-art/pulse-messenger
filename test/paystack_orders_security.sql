@@ -7,5 +7,5 @@ begin
  if has_function_privilege('authenticated','public.pulse_paystack_order_service(uuid,text,uuid,text,numeric,bigint,text,text)','execute') then raise exception 'Authenticated users can call privileged Paystack order service'; end if;
  select pg_get_functiondef('pulse_private.credit_coins(uuid,text,text,integer,integer)'::regprocedure) into def;
  if position('paystack-live' in def)=0 then raise exception 'Paystack wallet fulfillment provider missing'; end if;
- if not exists(select 1 from pg_constraint where conrelid='pulse_private.paystack_orders'::regclass and pg_get_constraintdef(oid) like '%checkout.paystack.com%') then raise exception 'Paystack checkout host constraint missing'; end if;
+ if not exists(select 1 from pg_constraint where conrelid='pulse_private.paystack_orders'::regclass and position('checkout[.]paystack[.]com' in pg_get_constraintdef(oid))>0) then raise exception 'Paystack checkout host constraint missing'; end if;
 end $$;
