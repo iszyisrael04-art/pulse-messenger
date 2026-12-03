@@ -8,7 +8,6 @@ import 'repository.dart' hide Row;
 import 'social_repository.dart';
 import 'creator_access.dart';
 import 'regional_pricing.dart';
-import 'payment_test.dart';
 import 'purchase.dart';
 import 'withdrawals.dart';
 
@@ -255,11 +254,11 @@ class _PulseShopPageState extends State<PulseShopPage> {
                         );
                         await load();
                       },
-                child: Text(paymentsEnabled ? 'Buy' : 'Live setup pending'),
+                child: Text(paymentsEnabled ? 'Buy with Paystack' : 'Paystack setup pending'),
               ),
             ),
           const Text(
-            'Live coin checkout is not enabled yet. Pulse is currently in Kora sandbox mode, so test payments will never add coins. Coin purchases unlock after Kora live checkout is activated and live credentials are enabled.',
+            'Coin purchases are processed securely through Paystack. Your wallet is credited only after Paystack confirms the exact amount and currency.',
           ),
           const SizedBox(height: 20),
           FilledButton.icon(
@@ -271,17 +270,6 @@ class _PulseShopPageState extends State<PulseShopPage> {
             ),
             icon: const Icon(Icons.trending_up),
             label: const Text('Boost views & animated profile'),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => PulsePaymentTestPage(repo: widget.repo),
-              ),
-            ),
-            icon: const Icon(Icons.science_outlined),
-            label: const Text('Test checkout · no real money'),
           ),
           const SizedBox(height: 24),
           const Text(
