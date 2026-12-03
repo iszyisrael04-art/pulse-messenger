@@ -107,10 +107,11 @@ class _PulsePurchasePageState extends State<PulsePurchasePage> {
               : 'Checkout unavailable.',
         );
     } catch (e) {
+      final details = e.toString().replaceAll(RegExp(r'\\s+'), ' ');
       if (mounted)
         setState(
           () => message =
-              'Checkout could not continue: ${e.toString().replaceAll(RegExp(r'\\s+'), ' ').substring(0, e.toString().length > 180 ? 180 : e.toString().length)}. No new payment should be made until this is resolved.',
+              'Checkout could not continue: ${details.length > 180 ? details.substring(0, 180) : details}. No new payment should be made until this is resolved.',
         );
     } finally {
       if (mounted) setState(() => busy = false);
