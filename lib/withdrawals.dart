@@ -24,18 +24,8 @@ class _PulseWithdrawalsPageState extends State<PulseWithdrawalsPage> {
   Map? quote;
   bool enabled = false, busy = false;
   String? error;
-  static const banks = {
-    '000013': 'GTBank',
-    '000014': 'Access Bank',
-    '000015': 'Zenith Bank',
-    '000016': 'First Bank',
-    '000004': 'UBA',
-    '000007': 'Fidelity',
-    '000003': 'FCMB',
-    '000017': 'Wema Bank',
-    '000012': 'Stanbic IBTC',
-    '090267': 'Kuda',
-  };
+  String? selectedBankCode;
+  List<Map<String, String>> banks = [];
   String naira(dynamic value) =>
       '₦${((value as num).toDouble() / 100).toStringAsFixed(2)}';
   @override
@@ -55,10 +45,23 @@ class _PulseWithdrawalsPageState extends State<PulseWithdrawalsPage> {
         'pulse-withdrawals',
         body: {'action': 'health'},
       );
+      final bankResult = await widget.repo.db.functions.invoke(
+        'pulse-withdrawals',
+        body: {'action': 'banks'},
+      );
       if (mounted)
         setState(() {
           info = Map<String, dynamic>.from(data as Map);
           enabled = health.data is Map && health.data['enabled'] == true;
+          banks = (bankResult.data is Map && bankResult.data['banks'] is List)
+              ? (bankResult.data['banks'] as List)
+                  .whereType<Map>()
+                  .map((b) => {code: '${b['code']}', name: '${b['name']}'})
+                  .toList()
+              : [];
+          if (selectedBankCode != null && !banks.any((b) => b['code'] == selectedBankCode)) {
+            selectedBankCode = null;
+          }
           error = null;
         });
     } catch (e) {
@@ -112,7 +115,7 @@ class _PulseWithdrawalsPageState extends State<PulseWithdrawalsPage> {
               if (id != null) 'id': id,
               if (type == 'quote') ...{
                 'p_coins': int.tryParse(amount.text),
-                'bank_code': bank.text.trim(),
+                'bank_code': selectedBankCode,
                 'account_number': account.text.trim(),
               },
             },
@@ -201,34 +204,20 @@ class _PulseWithdrawalsPageState extends State<PulseWithdrawalsPage> {
             ),
           ),
           DropdownButtonFormField<String>(
+            value: selectedBankCode,
             decoration: const InputDecoration(labelText: 'Bank'),
-            items: [
-              ...banks.entries.map(
-                (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
-              ),
-              const DropdownMenuItem(
-                value: 'other',
-                child: Text('Other bank · enter NIP code'),
-              ),
-            ],
+            items: banks
+                .map((b) => DropdownMenuItem(
+                      value: b['code'],
+                      child: Text(b['name'] ?? ''),
+                    ))
+                .toList(),
             onChanged: !enabled || busy
                 ? null
-                : (v) {
-                    setState(() {
-                      bank.text = v == 'other' ? '' : v ?? '';
+                : (v) => setState(() {
+                      selectedBankCode = v;
                       quote = null;
-                    });
-                  },
-          ),
-          TextField(
-            onChanged: (_) => setState(() => quote = null),
-            controller: bank,
-            enabled: enabled && !busy,
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            decoration: const InputDecoration(
-              labelText: 'Six-digit NIP bank code',
-            ),
+                    }),
           ),
           TextField(
             onChanged: (_) => setState(() => quote = null),
@@ -239,7 +228,7 @@ class _PulseWithdrawalsPageState extends State<PulseWithdrawalsPage> {
             decoration: const InputDecoration(
               labelText: 'Bank account number',
               helperText:
-                  'Sent to Squad for account-name verification when you request a quote.',
+                  'Paystack will verify the account name before creating your withdrawal quote.',
             ),
           ),
           FilledButton(
