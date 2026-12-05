@@ -18,7 +18,6 @@ class PulseWithdrawalsPage extends StatefulWidget {
 
 class _PulseWithdrawalsPageState extends State<PulseWithdrawalsPage> {
   final amount = TextEditingController(text: '100'),
-      bank = TextEditingController(),
       account = TextEditingController();
   Map<String, dynamic> info = {};
   Map? quote;
@@ -56,7 +55,7 @@ class _PulseWithdrawalsPageState extends State<PulseWithdrawalsPage> {
           banks = (bankResult.data is Map && bankResult.data['banks'] is List)
               ? (bankResult.data['banks'] as List)
                   .whereType<Map>()
-                  .map((b) => {code: '${b['code']}', name: '${b['name']}'})
+                  .map((b) => {'code': '${b['code']}', 'name': '${b['name']}'})
                   .toList()
               : [];
           if (selectedBankCode != null && !banks.any((b) => b['code'] == selectedBankCode)) {
@@ -157,7 +156,6 @@ class _PulseWithdrawalsPageState extends State<PulseWithdrawalsPage> {
   @override
   void dispose() {
     amount.dispose();
-    bank.dispose();
     account.dispose();
     super.dispose();
   }
