@@ -330,6 +330,7 @@ class _SocialCommentsState extends State<SocialComments> {
   SocialRow? cursor;
   String? error;
   bool loading = false, sending = false, more = true;
+  final Set<String> liking = {};
   String? pendingId;
   @override
   void initState() {
@@ -371,6 +372,24 @@ class _SocialCommentsState extends State<SocialComments> {
       if (mounted) setState(() => error = socialError(e));
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> toggleLike(SocialRow row) async {
+    final id = row['id'].toString();
+    if (!liking.add(id)) return;
+    if (mounted) setState(() {});
+    try {
+      await widget.store.rpc('comment_like', {
+        'p_comment': id,
+        'p_enabled': row['liked'] != true,
+      });
+      await load(reset: true);
+    } catch (e) {
+      if (mounted) socialNotice(context, e);
+    } finally {
+      liking.remove(id);
+      if (mounted) setState(() {});
     }
   }
 
@@ -431,7 +450,36 @@ class _SocialCommentsState extends State<SocialComments> {
                   radius: 18,
                 ),
                 title: Text('@${row['username'] ?? 'pulse_user'}'),
-                subtitle: Text(row['body']),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(row['body']),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                          tooltip: row['liked'] == true ? 'Unlike comment' : 'Like comment',
+                          onPressed: liking.contains(row['id'].toString())
+                              ? null
+                              : () => toggleLike(row),
+                          icon: Icon(
+                            row['liked'] == true ? Icons.favorite : Icons.favorite_border,
+                            size: 14,
+                            color: row['liked'] == true ? Colors.redAccent : null,
+                          ),
+                        ),
+                        Text(
+                          '${row['likes'] ?? 0}',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 10),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
                 trailing:
                     row['author_id'] == widget.store.uid ||
                         widget.post['author_id'] == widget.store.uid
