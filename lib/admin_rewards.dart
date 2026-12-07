@@ -31,8 +31,8 @@ class _PulseAdminRewardsState extends State<PulseAdminRewards> {
     }
   }
 
-  Future<String?> input(String title) =>
-      showPulseTextPrompt(context, title, maxLines: 1);
+  Future<String?> input(String title, {int maxLines = 1}) =>
+      showPulseTextPrompt(context, title, maxLines: maxLines);
   Future<void> run(String action, Map<String, dynamic> values) async {
     if (busy) return;
     setState(() => busy = true);
@@ -77,6 +77,8 @@ class _PulseAdminRewardsState extends State<PulseAdminRewards> {
           )
         : days;
     if (duration == null || !mounted) return;
+    final description = await input('Reason for creating this redeem code', maxLines: 3);
+    if (description == null || !mounted) return;
     final announce = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -97,8 +99,31 @@ class _PulseAdminRewardsState extends State<PulseAdminRewards> {
       ),
     );
     if (announce == null) return;
+    final recipientsRaw = announce
+        ? ''
+        : await input('Tag recipients: enter Pulse usernames separated by commas');
+    if (!announce && (recipientsRaw == null || !mounted)) return;
+    final recipients = announce
+        ? <String>[]
+        : recipientsRaw!
+            .split(',')
+            .map((v) => v.trim().replaceFirst(RegExp(r'^@'), ''))
+            .where((v) => v.isNotEmpty)
+            .toSet()
+            .toList();
+    if (!announce && recipients.isEmpty) {
+      if (mounted) setState(() => message = 'Add at least one recipient to a private code.');
+      return;
+    }
+    if (uses > recipients.length && !announce) {
+      if (mounted) setState(() => message = 'Maximum users cannot exceed the number of tagged recipients.');
+      return;
+    }
     await run('create', {
       'public': announce,
+      'audience': announce ? 'public' : 'private',
+      'description': description.trim(),
+      'recipients': recipients,
       'kind': kind,
       'amount': amount,
       'max_uses': uses,
@@ -195,7 +220,7 @@ class _PulseAdminRewardsState extends State<PulseAdminRewards> {
           ListTile(
             title: Text('${c['kind']} · ${c['amount']}'),
             subtitle: Text(
-              '${c['uses']}/${c['max_uses']} used · expires ${c['expires_at']}',
+              '${c['description'] ?? ''} · ${c['audience'] == 'private' ? 'Private: ${(c['recipients'] as List? ?? []).map((x) => '@$x').join(', ')}' : 'Public'} · ${c['uses']}/${c['max_uses']} used · expires ${c['expires_at']}',
             ),
             trailing: c['disabled'] == true
                 ? const Text('Disabled')
