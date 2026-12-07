@@ -137,7 +137,7 @@ class _SocialComposerState extends State<SocialComposer> {
 
   Future<Directory> workingDirectory() async => workspace ??=
       await (await getTemporaryDirectory()).createTemp('pulse-compose-');
-  Future<void> capture() async {
+  Future<void> capture({bool videoOnly = false}) async {
     if (busy) return;
     setState(() => busy = true);
     PulseCapture? result;
@@ -145,7 +145,7 @@ class _SocialComposerState extends State<SocialComposer> {
       result = await Navigator.push<PulseCapture>(
         context,
         MaterialPageRoute(
-          builder: (_) => PulseCameraPage(videoOnly: kind == 'reel'),
+          builder: (_) => PulseCameraPage(videoOnly: videoOnly || kind == 'reel'),
         ),
       );
       if (result != null && mounted)
@@ -760,9 +760,9 @@ class _SocialComposerState extends State<SocialComposer> {
           const SizedBox(width: 8),
           Expanded(
             child: OutlinedButton.icon(
-              onPressed: busy || media.isNotEmpty ? null : capture,
-              icon: const Icon(Icons.camera_alt_outlined, size: 18),
-              label: const Text('Camera'),
+              onPressed: busy || media.isNotEmpty ? null : () => capture(videoOnly: true),
+              icon: const Icon(Icons.videocam_outlined, size: 18),
+              label: const Text('Record video'),
             ),
           ),
           if (media.isNotEmpty) ...[
