@@ -145,7 +145,7 @@ class PulseGiftNotice extends StatelessWidget {
                   ),
                   if (coins != null)
                     Text(
-                      '${coins.toString().replaceAllMapped(RegExp(r"(\\d)(?=(\\d{3})+(?!\\d))"), (m) => "${m[1]},")} Coins',
+                      '${coins.toString().replaceAllMapped(RegExp(r"(\d)(?=(\d{3})+(?!\d))"), (m) => "${m[1]},")} Coins',
                       style: const TextStyle(
                         color: Color(0xffffd680),
                         fontSize: 11,
