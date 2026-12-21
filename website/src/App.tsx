@@ -93,7 +93,10 @@ function App() {
     try {
       const postId=crypto.randomUUID(); const safe=file.name.replace(/[^A-Za-z0-9._-]/g,"_");
       const path=user.id+"/"+postId+"/"+crypto.randomUUID()+"-"+safe;
-      const access=await db.rpc("pulse_social_upload_access",{p_bytes:file.size});\n      if(access.error) throw access.error;\n      if((access.data as Post)?.allowed!==true) throw new Error("This file is not allowed by your Pulse upload limits.");\n      const {error:uploadError}=await db.storage.from("pulse-social").upload(path,file,{contentType:file.type,upsert:false});
+      const access=await db.rpc("pulse_social_upload_access",{p_bytes:file.size});
+      if(access.error) throw access.error;
+      if((access.data as Post)?.allowed!==true) throw new Error("This file is not allowed by your Pulse upload limits.");
+      const {error:uploadError}=await db.storage.from("pulse-social").upload(path,file,{contentType:file.type,upsert:false});
       if(uploadError) throw uploadError;
       const {error:postError}=await db.rpc("pulse_social_write_options",{p_id:postId,p_kind:"post",p_body:caption,p_media:[{path,kind:file.type.startsWith("video/")?"video":"image",mime:file.type}],p_audience:"public",p_draft:false,p_allow_download:true});
       if(postError) throw postError;
