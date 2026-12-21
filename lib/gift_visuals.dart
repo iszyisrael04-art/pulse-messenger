@@ -2,8 +2,6 @@ import 'legendary_catalog.dart';
 
 import 'package:flutter/material.dart';
 
-import 'gift_assets.dart';
-
 /// Static thumbnails and flat icons. No meshes, shaders, filters or particles.
 class PulseGiftModel extends StatelessWidget {
   const PulseGiftModel({super.key, required this.sku});
@@ -30,12 +28,11 @@ class PulseGiftModel extends StatelessWidget {
         errorBuilder: (_, __, ___) => const Icon(Icons.card_giftcard),
       );
     }
-    if (pulseGiftMovies.containsKey(sku) ||
-        pulseCinematicGifts.containsKey(sku)) {
+    if (pulseCinematicGifts.containsKey(sku)) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Image.asset(
-          'assets/gifts/thumb_${pulseGiftMovies[sku] ?? sku}.png',
+          'assets/gifts/thumb_${sku}.png',
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => const Icon(Icons.card_giftcard),
         ),
@@ -115,62 +112,62 @@ class PulseGiftNotice extends StatelessWidget {
           : null,
     );
     return Align(
-    alignment: alignment,
-    child: Container(
-      constraints: const BoxConstraints(maxWidth: 340),
-      margin: const EdgeInsets.only(left: 12, right: 42),
-      padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: const Color(0xcc17232a),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(width: 38, height: 38, child: avatar),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${test ? 'TEST · ' : ''}$name',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: nameStyle,
-                ),
-                Text(
-                  'Sent $title',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-                if (coins != null)
+      alignment: alignment,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 340),
+        margin: const EdgeInsets.only(left: 12, right: 42),
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: const Color(0xcc17232a),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(width: 38, height: 38, child: avatar),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    '${coins.toString().replaceAllMapped(RegExp(r"(\d)(?=(\d{3})+(?!\d))"), (m) => "${m[1]},")} Coins',
-                    style: const TextStyle(
-                      color: Color(0xffffd680),
-                      fontSize: 11,
-                    ),
+                    '${test ? 'TEST · ' : ''}$name',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: nameStyle,
                   ),
-              ],
+                  Text(
+                    'Sent $title',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                  if (coins != null)
+                    Text(
+                      '${coins.toString().replaceAllMapped(RegExp(r"(\\d)(?=(\\d{3})+(?!\\d))"), (m) => "${m[1]},")} Coins',
+                      style: const TextStyle(
+                        color: Color(0xffffd680),
+                        fontSize: 11,
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(width: 44, height: 44, child: gift),
-          const SizedBox(width: 5),
-          Text(
-            '×$quantity',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 17,
+            const SizedBox(width: 8),
+            SizedBox(width: 44, height: 44, child: gift),
+            const SizedBox(width: 5),
+            Text(
+              '×$quantity',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 17,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
   }
 }
