@@ -36,7 +36,7 @@ function Auth({ onDone }: { onDone: (u: User) => void }) {
         const {data,error} = await db.auth.signInWithPassword({email:email.trim(),password});
         if (error) throw error; if (data.user) onDone(data.user);
       } else {
-        const {data,error} = await db.auth.signUp({email:email.trim(),password});
+        const years=Number(age); if(!Number.isInteger(years)||years<13||years>120) throw new Error("Enter your age to continue."); if(!accepted) throw new Error("Please accept the Pulse Privacy Policy to create an account."); const {data,error} = await db.auth.signUp({email:email.trim(),password,data:{privacy_version:"2026-10-17",privacy_accepted:true,signup_age:years}});
         if (error) throw error;
         if (data.user && data.session) onDone(data.user);
         else setNotice("Check your email for the confirmation code to finish creating your account.");
