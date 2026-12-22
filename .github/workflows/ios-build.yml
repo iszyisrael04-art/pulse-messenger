@@ -1,0 +1,48 @@
+name: Pulse iOS simulator build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feature/ios-support]
+  pull_request:
+    branches: [main, feature/remove-phone-login]
+
+permissions:
+  contents: read
+
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    steps:
+      - name: Check out Pulse
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+
+      - name: Generate native runners
+        run: python3 scripts/bootstrap.py
+
+      - name: Check public configuration
+        run: python3 scripts/check_config.py config.example.json
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart source
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build Pulse for the iOS simulator
+        run: flutter build ios --simulator --debug --dart-define-from-file=config.example.json
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pulse-iOS-Simulator
+          path: build/ios/iphonesimulator/Runner.app
+          if-no-files-found: error
+          retention-days: 7
