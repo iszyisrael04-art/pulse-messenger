@@ -6,7 +6,22 @@ root = Path(__file__).resolve().parents[1]
 flutter = shutil.which('flutter')
 if flutter is None:
     raise RuntimeError('Flutter was not found on PATH.')
-subprocess.run([flutter, 'create', '--no-pub', '--platforms=android,windows', '--org', 'com.pulsemessenger', '--project-name', 'pulse_messenger', '.'], cwd=root, check=True)
+subprocess.run([flutter, 'create', '--no-pub', '--platforms=android,ios,windows', '--org', 'com.pulsemessenger', '--project-name', 'pulse_messenger', '.'], cwd=root, check=True)
+
+# Configure the generated iOS runner with the Pulse display name and the
+# permission explanations required by the app's camera, microphone and media flows.
+import plistlib
+ios_info = root / 'ios/Runner/Info.plist'
+if ios_info.exists():
+    with ios_info.open('rb') as source:
+        ios_plist = plistlib.load(source)
+    ios_plist['CFBundleDisplayName'] = 'Pulse'
+    ios_plist.setdefault('NSCameraUsageDescription', 'Pulse uses your camera to take photos and record videos.')
+    ios_plist.setdefault('NSMicrophoneUsageDescription', 'Pulse uses your microphone for voice messages, calls and video recording.')
+    ios_plist.setdefault('NSPhotoLibraryUsageDescription', 'Pulse lets you choose photos and videos to share.')
+    ios_plist.setdefault('NSPhotoLibraryAddUsageDescription', 'Pulse can save media you choose to your photo library.')
+    with ios_info.open('wb') as destination:
+        plistlib.dump(ios_plist, destination)
 manifest = root / 'android/app/src/main/AndroidManifest.xml'
 s = manifest.read_text(encoding='utf-8')
 for permission in ['INTERNET', 'POST_NOTIFICATIONS', 'CAMERA', 'RECORD_AUDIO', 'ACCESS_NETWORK_STATE', 'CHANGE_NETWORK_STATE', 'MODIFY_AUDIO_SETTINGS', 'USE_FULL_SCREEN_INTENT', 'VIBRATE']:
