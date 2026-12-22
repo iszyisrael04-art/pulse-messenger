@@ -63,6 +63,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool openingCall = false, showingAnswer = false;
   bool interestPrompted = false;
   int section = 0, socialSection = 0;
+  final List<({int social, int section})> _navigationHistory = [];
+  ({int social, int section}) _lastNavigation = (social: 0, section: 0);
+  bool _restoringNavigation = false;
   late final SocialStore social;
   final composer = TextEditingController(), search = TextEditingController();
   String? reply;
@@ -132,6 +135,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
       });
     });
+  }
+
+  void _handleBackNavigation() {
+    if (repo.activeChat != null) {
+      repo.closeChat();
+      return;
+    }
+    if (_navigationHistory.isNotEmpty) {
+      final previous = _navigationHistory.removeLast();
+      _restoringNavigation = true;
+      setState(() {
+        socialSection = previous.social;
+        section = previous.section;
+      });
+      return;
+    }
+    if (socialSection != 0 || section != 0) {
+      _restoringNavigation = true;
+      setState(() {
+        socialSection = 0;
+        section = 0;
+      });
+    }
   }
 
   void channelUpdatesChanged() {
@@ -945,6 +971,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final currentNavigation = (social: socialSection, section: section);
+    if (currentNavigation != _lastNavigation) {
+      if (!_restoringNavigation) {
+        _navigationHistory.add(_lastNavigation);
+        if (_navigationHistory.length > 24) _navigationHistory.removeAt(0);
+      }
+      _lastNavigation = currentNavigation;
+      _restoringNavigation = false;
+    }
     final wide = MediaQuery.sizeOf(context).width >= 850;
     final firstSetup = repo.me != null && repo.me!['username'] == null;
     final titles = [
@@ -1056,7 +1091,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         : socialSection == 4
         ? groupsView()
         : SocialProfile(store: social, user: repo.uid, settings: openSettings);
-    return Scaffold(
+    return PopScope<Object?>(
+      canPop: _navigationHistory.isEmpty &&
+          socialSection == 0 &&
+          section == 0 &&
+          repo.activeChat == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBackNavigation();
+      },
+      child: Scaffold(
       body: SafeArea(
         child: Row(
           children: [
@@ -1117,6 +1160,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 radius: 13,
               ),
             ),
+      ),
     );
   }
 
