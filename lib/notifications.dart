@@ -174,6 +174,20 @@ class PulseNotifications {
     }
   }
 
+  /// Ask once during first startup, before the signed-in app is shown.
+  /// Existing installs with a saved preference are left untouched.
+  Future<void> requestFirstLaunchPermission() async {
+    if (!Platform.isAndroid && !Platform.isIOS) return;
+    try {
+      final saved = await _vault.read(key: 'pulse.notifications.enabled');
+      if (saved != null) return;
+      await _vault.write(key: 'pulse.notifications.prompted', value: 'true');
+      await setEnabled(true);
+    } catch (_) {
+      // Permission failures must never prevent Pulse from opening.
+    }
+  }
+
   Future<void> setEnabled(bool value) async {
     if (value && Platform.isAndroid) {
       final allowed = await _plugin

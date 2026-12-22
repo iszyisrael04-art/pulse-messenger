@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth.dart';
-import 'back_guard.dart';
 import 'account_gate.dart';
 import 'control.dart';
 import 'home.dart';
@@ -58,6 +57,7 @@ class _PulseStartupState extends State<PulseStartup> {
       if (!const bool.fromEnvironment('PULSE_STAFF')) {
         await PulseNotifications.instance.initialize();
         await PulsePush.instance.initialize();
+        await PulseNotifications.instance.requestFirstLaunchPermission();
       }
       if (mounted) setState(() => ready = true);
     } catch (e) {
@@ -147,8 +147,7 @@ class _PulseAppState extends State<PulseApp> {
           MediaQueryData.fromView(View.of(context)).disableAnimations
           ? Duration.zero
           : const Duration(milliseconds: 250),
-      home: PulseBackGuard(
-        child: !appearance.ready
+      home: !appearance.ready
             ? const PulseSplash()
             : Supabase.instance.client.auth.currentSession == null
             ? restriction == null
@@ -201,7 +200,6 @@ class _PulseAppState extends State<PulseApp> {
                         },
                       ),
               ),
-      ),
     ),
   );
 }

@@ -287,6 +287,17 @@ class PulseRepository extends ChangeNotifier {
     }
   }
 
+  void closeChat() {
+    if (activeChat == null) return;
+    _generation++;
+    activeChat = null;
+    messages.clear();
+    receipts = [];
+    reactions = [];
+    preferences = [];
+    notifyListeners();
+  }
+
   Future<void> openChat(String id) async {
     _generation++;
     activeChat = id;
