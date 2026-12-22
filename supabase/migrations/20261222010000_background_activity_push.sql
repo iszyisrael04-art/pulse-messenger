@@ -25,7 +25,8 @@ declare allowed boolean := true;
 begin
   if new.actor_id = new.recipient_id then return new; end if;
   select case
-    when new.kind in ('like','comment') then coalesce(s.likes and s.comments, true)
+    when new.kind = 'like' then coalesce(s.likes, true)
+    when new.kind = 'comment' then coalesce(s.comments, true)
     when new.kind in ('follow','follow_request') then coalesce(s.follows, true)
     when new.kind like 'mention%' or new.kind = 'community_tag' then coalesce(s.mentions, true)
     when new.kind = 'publish' then coalesce(s.following, true)
