@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'package:country_picker/country_picker.dart';
-import 'phone_rules.dart';
 import 'brand.dart';
 import 'appearance.dart';
 import 'package:flutter/material.dart';
@@ -22,15 +20,9 @@ class _AuthScreenState extends State<AuthScreen> {
   final identity = TextEditingController(),
       password = TextEditingController(),
       code = TextEditingController();
-  Country country = Country.parse('NG');
-  String? requestedPhone;
   int? signupAge;
-  String get loginIdentity => method == 2
-      ? (requestedPhone ??
-            pulsePhoneNumber(identity.text, country.countryCode) ??
-            '')
-      : identity.text.trim();
-  int method = 0; // email, Pulse username, phone
+  String get loginIdentity => identity.text.trim();
+  int method = 0; // email or Pulse username
   bool register = false,
       busy = false,
       codeSent = false,
@@ -80,12 +72,6 @@ class _AuthScreenState extends State<AuthScreen> {
       final id = loginIdentity;
       if (reset) {
         await db.auth.resetPasswordForEmail(id);
-      } else if (method == 2) {
-        await db.auth.signInWithOtp(
-          phone: id,
-          shouldCreateUser: register,
-          data: signupData,
-        );
       } else {
         await db.auth.resend(type: OtpType.signup, email: id);
       }
@@ -93,15 +79,10 @@ class _AuthScreenState extends State<AuthScreen> {
         setState(() {
           codeRequested();
           notice =
-              'A new code was requested. Check your inbox/SMS and spam folder. Provider limits still apply.';
+              'A new code was requested. Check your email inbox and spam folder.';
         });
     } on AuthException catch (e) {
-      if (mounted)
-        setState(
-          () => notice = method == 2
-              ? pulsePhoneError(e.code ?? '', e.message)
-              : e.message,
-        );
+      if (mounted) setState(() => notice = e.message);
     } catch (_) {
       if (mounted)
         setState(
@@ -138,14 +119,9 @@ class _AuthScreenState extends State<AuthScreen> {
       final newPassword = password.text;
       if (codeSent) {
         await db.auth.verifyOTP(
-          email: method == 2 ? null : id,
-          phone: method == 2 ? id : null,
+          email: id,
           token: code.text.trim(),
-          type: method == 2
-              ? OtpType.sms
-              : reset
-              ? OtpType.recovery
-              : OtpType.signup,
+          type: reset ? OtpType.recovery : OtpType.signup,
         );
         if (reset)
           await db.auth.updateUser(UserAttributes(password: newPassword));
@@ -157,19 +133,6 @@ class _AuthScreenState extends State<AuthScreen> {
             codeSent = true;
             notice =
                 'Enter the recovery code from your email and a new password.';
-          });
-      } else if (method == 2) {
-        await db.auth.signInWithOtp(
-          phone: id,
-          shouldCreateUser: register,
-          data: signupData,
-        );
-        if (mounted)
-          setState(() {
-            codeRequested();
-            codeSent = true;
-            requestedPhone = id;
-            notice = 'Enter the SMS code sent to $id.';
           });
       } else if (method == 1) {
         final response = await db.functions.invoke(
@@ -195,12 +158,7 @@ class _AuthScreenState extends State<AuthScreen> {
         await db.auth.signInWithPassword(email: id, password: password.text);
       }
     } on AuthException catch (e) {
-      if (mounted)
-        setState(
-          () => notice = method == 2
-              ? pulsePhoneError(e.code ?? '', e.message)
-              : e.message,
-        );
+      if (mounted) setState(() => notice = e.message);
     } catch (_) {
       if (mounted)
         setState(
@@ -278,7 +236,6 @@ class _AuthScreenState extends State<AuthScreen> {
                         segments: const [
                           ButtonSegment(value: 0, label: Text('Email')),
                           ButtonSegment(value: 1, label: Text('Pulse')),
-                          ButtonSegment(value: 2, label: Text('Phone')),
                         ],
                         selected: {method},
                         onSelectionChanged: busy
@@ -299,53 +256,21 @@ class _AuthScreenState extends State<AuthScreen> {
                       autofillHints: [
                         method == 0
                             ? AutofillHints.email
-                            : method == 2
-                            ? AutofillHints.telephoneNumber
                             : AutofillHints.username,
                       ],
                       textInputAction: TextInputAction.next,
                       enabled: !busy && !codeSent,
-                      keyboardType: method == 2
-                          ? TextInputType.phone
-                          : method == 0
+                      keyboardType: method == 0
                           ? TextInputType.emailAddress
                           : TextInputType.text,
                       decoration: InputDecoration(
-                        prefixIcon: method == 2
-                            ? TextButton(
-                                onPressed: busy || codeSent
-                                    ? null
-                                    : () => showCountryPicker(
-                                        context: context,
-                                        showPhoneCode: true,
-                                        favorite: const ['NG'],
-                                        onSelect: (value) => setState(() {
-                                          country = value;
-                                          requestedPhone = null;
-                                        }),
-                                      ),
-                                child: Text(
-                                  '${country.countryCode} +${country.phoneCode}',
-                                ),
-                              )
-                            : null,
-                        labelText: method == 2
-                            ? 'Phone number'
-                            : method == 1
+                        labelText: method == 1
                             ? 'Pulse username'
                             : 'Email address',
                       ),
                       validator: (v) {
                         if (method == 1)
                           return validateUsername(v?.toLowerCase());
-                        if (method == 2)
-                          return pulsePhoneNumber(
-                                    v ?? '',
-                                    country.countryCode,
-                                  ) !=
-                                  null
-                              ? null
-                              : 'Enter a valid number for ${country.name}, or paste a full +country-code number.';
                         return RegExp(
                               r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
                             ).hasMatch(v ?? '')
@@ -353,7 +278,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             : 'Enter a valid email address';
                       },
                     ),
-                    if (method != 2 && (!codeSent || reset)) ...[
+                    if (!codeSent || reset) ...[
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: password,
@@ -449,16 +374,12 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ? 'Verify and continue'
                                   : reset
                                   ? 'Send recovery code'
-                                  : method == 2
-                                  ? 'Send SMS code'
                                   : register
                                   ? 'Create account'
                                   : 'Sign in',
                             ),
                     ),
-                    if ((method == 0 || method == 2) &&
-                        !codeSent &&
-                        !reset) ...[
+                    if (method == 0 && !codeSent && !reset) ...[
                       if (widget.allowRegistration)
                         TextButton(
                           onPressed: busy
@@ -503,7 +424,6 @@ class _AuthScreenState extends State<AuthScreen> {
                             : () {
                                 setState(() {
                                   codeSent = false;
-                                  requestedPhone = null;
                                   reset = false;
                                   register = false;
                                   privacyAccepted = false;
