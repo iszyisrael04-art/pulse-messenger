@@ -207,6 +207,9 @@ jobs:
       - name: Install installer tools
         run: choco install innosetup --yes --no-progress
 
+      - name: Generate Pulse installer artwork
+        run: python scripts/create_installer_art.py
+
       - name: Create Windows installer
         shell: pwsh
         run: |
