@@ -68,7 +68,8 @@ class PulseRepository extends ChangeNotifier {
   }
 
   RealtimeChannel? _realtime;
-  Timer? _timer;
+  Timer? _timer, _refreshQueued;
+  bool _refreshAgain = false;
   int _generation = 0;
   String get uid => db.auth.currentUser!.id;
   String get _queueKey => 'pulse.outbox.$uid';
@@ -160,7 +161,13 @@ class PulseRepository extends ChangeNotifier {
   }
 
   Future<void> refresh() async {
-    if (_disposed || busy || db.auth.currentUser == null) return;
+    if (_disposed || db.auth.currentUser == null) return;
+    if (busy) {
+      // Realtime bursts can arrive while a previous sync is in flight. Keep one
+      // follow-up sync instead of silently dropping every event in that burst.
+      _refreshAgain = true;
+      return;
+    }
     busy = true;
     final gen = _generation;
     try {
@@ -284,6 +291,15 @@ class PulseRepository extends ChangeNotifier {
     } finally {
       busy = false;
       if (gen == _generation) notifyListeners();
+      if (_refreshAgain && !_disposed) {
+        _refreshAgain = false;
+        _refreshQueued?.cancel();
+        // Coalesce a burst of realtime events into one background reconciliation.
+        _refreshQueued = Timer(const Duration(milliseconds: 350), () {
+          _refreshQueued = null;
+          if (!_disposed) unawaited(refresh());
+        });
+      }
     }
   }
 
@@ -590,6 +606,7 @@ class PulseRepository extends ChangeNotifier {
     );
     _generation++;
     _timer?.cancel();
+    _refreshQueued?.cancel();
     await PulseNotifications.instance.clearAll();
     for (final key in keys.keys.where(
       (k) => k.startsWith('pulse.') && k.contains(owner),
@@ -605,6 +622,7 @@ class PulseRepository extends ChangeNotifier {
     PulsePush.instance.onMessage = null;
     _generation++;
     _timer?.cancel();
+    _refreshQueued?.cancel();
     if (_realtime != null) db.removeChannel(_realtime!);
     super.dispose();
   }
