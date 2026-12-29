@@ -14,8 +14,19 @@ class PulseEventBranding extends ChangeNotifier {
   String? path;
   String title = '';
   DateTime? until;
+  String themeKey = 'pulse';
+  String primaryHex = '#00BFA6';
+  String secondaryHex = '#8C63EF';
+  String accentHex = '#ED7858';
+  bool get active => until?.isAfter(DateTime.now()) == true;
+  Color? _eventColor(String value) => active
+      ? Color(int.parse('FF${value.substring(1)}', radix: 16))
+      : null;
+  Color? get primaryColor => _eventColor(primaryHex);
+  Color? get secondaryColor => _eventColor(secondaryHex);
+  Color? get accentColor => _eventColor(accentHex);
   String? get url =>
-      path != null && until != null && until!.isAfter(DateTime.now())
+      path != null && active
       ? Supabase.instance.client.storage
             .from('pulse-branding')
             .getPublicUrl(path!)
@@ -35,12 +46,16 @@ class PulseEventBranding extends ChangeNotifier {
     try {
       final r = await Supabase.instance.client
           .from('pulse_event_branding')
-          .select('path,title,until_at')
+          .select('path,title,until_at,theme_key,primary_color,secondary_color,accent_color')
           .eq('singleton', true)
           .single();
       path = r['path'] as String?;
       title = r['title']?.toString() ?? '';
       until = DateTime.tryParse(r['until_at']?.toString() ?? '');
+      themeKey = r['theme_key']?.toString() ?? 'pulse';
+      primaryHex = r['primary_color']?.toString() ?? '#00BFA6';
+      secondaryHex = r['secondary_color']?.toString() ?? '#8C63EF';
+      accentHex = r['accent_color']?.toString() ?? '#ED7858';
       notifyListeners();
     } catch (_) {}
   }
@@ -88,6 +103,7 @@ Future<void> editPulseEventBranding(
       builder: (_) => PulseEventBrandingForm(
         currentLogo: const PulseEventLogo(size: 112),
         initialTitle: PulseEventBranding.instance.title,
+        initialThemeKey: PulseEventBranding.instance.themeKey,
         chooseImage: () async {
           final files = await FilePicker.pickFiles(
             type: FileType.custom,
@@ -129,7 +145,15 @@ Future<void> editPulseEventBranding(
                 : 'image/jpeg',
           );
         },
-        save: (image, title, days) async {
+        save: (image, title, days, themeKey) async {
+          const palettes = <String, List<String>>{
+            'pulse': ['#00BFA6', '#8C63EF', '#ED7858'],
+            'christmas': ['#087A4A', '#C62828', '#E8C96A'],
+            'new_year': ['#172B55', '#D8B85A', '#DCE3F0'],
+            'valentine': ['#A52B55', '#6F183D', '#F2D9D0'],
+          };
+          final colors = palettes[themeKey] ?? palettes['pulse']!;
+
           final path = '${repo.uid}/${const Uuid().v4()}.${image.extension}';
           await repo.db.storage
               .from('pulse-branding')
@@ -138,10 +162,14 @@ Future<void> editPulseEventBranding(
                 image.bytes,
                 fileOptions: FileOptions(contentType: image.mime),
               );
-          await repo.rpc('event_branding_save', {
+          await repo.rpc('event_branding_save_theme', {
             'p_path': path,
             'p_title': title,
             'p_days': days,
+            'p_theme_key': themeKey,
+            'p_primary_color': colors[0],
+            'p_secondary_color': colors[1],
+            'p_accent_color': colors[2],
           });
           await PulseEventBranding.instance.refresh();
         },
