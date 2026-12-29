@@ -18,7 +18,7 @@ class PulseEventBranding extends ChangeNotifier {
   String primaryHex = '#00BFA6';
   String secondaryHex = '#8C63EF';
   String accentHex = '#ED7858';
-  bool get active => until?.isAfter(DateTime.now()) == true;
+  bool get active => path != null && until?.isAfter(DateTime.now()) == true;
   Color? _eventColor(String value) => active
       ? Color(int.parse('FF${value.substring(1)}', radix: 16))
       : null;
@@ -174,10 +174,14 @@ Future<void> editPulseEventBranding(
           await PulseEventBranding.instance.refresh();
         },
         restore: () async {
-          await repo.rpc('event_branding_save', {
+          await repo.rpc('event_branding_save_theme', {
             'p_path': null,
             'p_title': '',
             'p_days': 1,
+            'p_theme_key': 'pulse',
+            'p_primary_color': '#00BFA6',
+            'p_secondary_color': '#8C63EF',
+            'p_accent_color': '#ED7858',
           });
           await PulseEventBranding.instance.refresh();
         },
