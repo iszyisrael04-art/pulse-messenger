@@ -14,6 +14,8 @@ class PulseProfileHero extends StatelessWidget {
     required this.likes,
     this.liveLikes = 0,
     required this.actions,
+    this.onFollowingTap,
+    this.onFollowersTap,
     this.verified = false,
     this.onEdit,
     this.signal,
@@ -22,6 +24,7 @@ class PulseProfileHero extends StatelessWidget {
   final String displayName, username;
   final Object? following, followers, likes, liveLikes;
   final List<Widget> actions;
+  final VoidCallback? onFollowingTap, onFollowersTap;
   final bool verified;
   final VoidCallback? onEdit;
   final String? signal;
@@ -46,7 +49,12 @@ class PulseProfileHero extends StatelessWidget {
           for (final entry in entries)
             SizedBox(
               width: itemWidth,
-              child: Column(
+              child: InkWell(
+              onTap: entry.key == 'Following' ? onFollowingTap : entry.key == 'Followers' ? onFollowersTap : null,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   FittedBox(
