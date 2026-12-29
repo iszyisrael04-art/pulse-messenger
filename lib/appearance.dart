@@ -190,10 +190,20 @@ class PulseAppearance extends ChangeNotifier {
     }
   }
 
-  ThemeData theme(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
+  ThemeData theme(
+    Brightness brightness, {
+    Color? primaryOverride,
+    Color? secondaryOverride,
+    Color? accentOverride,
+  }) {
+    final generated = ColorScheme.fromSeed(
+      seedColor: primaryOverride ?? seed,
       brightness: brightness,
+    );
+    final scheme = generated.copyWith(
+      primary: primaryOverride,
+      secondary: secondaryOverride,
+      tertiary: accentOverride,
     );
     return ThemeData(
       useMaterial3: true,
