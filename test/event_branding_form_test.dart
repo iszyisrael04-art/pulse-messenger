@@ -23,7 +23,7 @@ void main() {
             'png',
             'image/png',
           ),
-          save: (image, title, days) {
+          save: (image, title, days, themeKey) {
             calls++;
             return pending.future;
           },
@@ -67,7 +67,7 @@ void main() {
         home: PulseEventBrandingForm(
           currentLogo: const Icon(Icons.photo),
           chooseImage: () async => null,
-          save: (image, title, days) async {},
+          save: (image, title, days, themeKey) async {},
           restore: () async => throw StateError('Connection unavailable'),
         ),
       ),
