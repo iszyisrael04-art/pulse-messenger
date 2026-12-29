@@ -18,6 +18,7 @@ import 'presence_widgets.dart';
 import 'statuses.dart';
 import 'profile.dart';
 import 'social_repository.dart';
+import 'social_connections.dart';
 import 'social_feed.dart';
 import 'social_media.dart';
 import 'social_common.dart';
@@ -193,6 +194,13 @@ class _SocialProfileState extends State<SocialProfile> {
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Future<void> openConnections(String mode) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => SocialConnectionsPage(store: widget.store, user: widget.user, mode: mode),
+    ));
+    if (mounted) await load();
   }
 
   Future<void> editProfile() async {
@@ -596,6 +604,8 @@ class _SocialProfileState extends State<SocialProfile> {
           verified: p['verified'] == true,
           signal: features['signal'] as String?,
           onEdit: mine ? editProfile : null,
+          onFollowingTap: () => openConnections('following'),
+          onFollowersTap: () => openConnections('followers'),
           actions: [
             if (mine)
               IconButton(
