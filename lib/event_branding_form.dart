@@ -93,8 +93,8 @@ class _PulseEventBrandingFormState extends State<PulseEventBrandingForm> {
       if (mounted)
         setState(() {
           message = restore
-              ? 'Original Pulse logo restored.'
-              : 'Event icon saved. Home and in-app splash updated.';
+              ? 'Original Pulse logo and colours restored.'
+              : 'Event branding saved. Pulse colours update for everyone until expiry.';
           if (restore) {
             image = null;
             title.clear();
@@ -113,7 +113,7 @@ class _PulseEventBrandingFormState extends State<PulseEventBrandingForm> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Change Pulse icons')),
+    appBar: AppBar(title: const Text('Event branding')),
     body: Form(
       key: form,
       child: ListView(
