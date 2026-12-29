@@ -105,10 +105,12 @@ class _PulseAccountGateState extends State<PulseAccountGate>
       });
       if (s['active'] == true) {
         await cacheVerifiedAccess(s);
-      } else if (!widget.appealMode) {
+      } else {
         await clearVerifiedAccess();
-        leaving = true;
-        await widget.onRestricted(s);
+        if (!widget.appealMode) {
+          leaving = true;
+          await widget.onRestricted(s);
+        }
       }
     } catch (failure) {
       final networkFailure = failure is TimeoutException ||
