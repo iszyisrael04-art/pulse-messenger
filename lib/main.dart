@@ -56,8 +56,19 @@ class _PulseStartupState extends State<PulseStartup> {
         Supabase.instance.client.auth.currentUser?.id,
       );
       if (!const bool.fromEnvironment('PULSE_STAFF')) {
-        await PulseNotifications.instance.initialize();
-        await PulsePush.instance.initialize();
+        // Notification registration is optional at boot. A temporary offline
+        // network or unavailable push service must not prevent the cached
+        // session and locally available Pulse screens from opening.
+        try {
+          await PulseNotifications.instance
+              .initialize()
+              .timeout(const Duration(seconds: 4));
+        } catch (_) {}
+        try {
+          await PulsePush.instance
+              .initialize()
+              .timeout(const Duration(seconds: 5));
+        } catch (_) {}
       }
       if (mounted) setState(() => ready = true);
     } catch (e) {
