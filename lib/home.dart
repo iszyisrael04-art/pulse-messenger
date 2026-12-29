@@ -63,6 +63,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool openingCall = false, showingAnswer = false;
   bool interestPrompted = false;
   int section = 0, socialSection = 0;
+  final List<({int social, int section})> _pageHistory = [];
+
+  void goToPage({int? social, int? subsection}) {
+    final nextSocial = social ?? socialSection;
+    final nextSection = subsection ?? section;
+    if (nextSocial == socialSection && nextSection == section) return;
+    _pageHistory.add((social: socialSection, section: section));
+    setState(() {
+      socialSection = nextSocial;
+      section = nextSection;
+    });
+  }
+
+  void handleBack() {
+    if (_pageHistory.isEmpty || !mounted) return;
+    final previous = _pageHistory.removeLast();
+    setState(() {
+      socialSection = previous.social;
+      section = previous.section;
+    });
+  }
   late final SocialStore social;
   final composer = TextEditingController(), search = TextEditingController();
   String? reply;
@@ -1006,7 +1027,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             'Channels',
                           ][i],
                           isSelected: section == i,
-                          onPressed: () => setState(() => section = i),
+                          onPressed: () => goToPage(subsection: i),
                           icon: Badge(
                             isLabelVisible: i == 3 && channelUpdates.total > 0,
                             label: Text(
@@ -1056,12 +1077,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         : socialSection == 4
         ? groupsView()
         : SocialProfile(store: social, user: repo.uid, settings: openSettings);
-    return Scaffold(
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) handleBack();
+      },
+      child: Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: Row(
           children: [
             if (wide)
               NavigationRail(
+                backgroundColor: Theme.of(context).colorScheme.surface,
+                indicatorColor: Theme.of(context).colorScheme.secondaryContainer,
+                selectedIconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSecondaryContainer),
                 selectedIndex: socialSection,
                 onDestinationSelected: (v) {
                   selectSocial(v);
@@ -1117,7 +1147,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 radius: 13,
               ),
             ),
-    );
+    ));
   }
 
   void openSettings() {
@@ -1141,10 +1171,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         context,
         MaterialPageRoute(builder: (_) => SocialComposer(store: social)),
       );
-      if (saved == true && mounted) setState(() => socialSection = 5);
+      if (saved == true && mounted) goToPage(social: 5);
       return;
     }
-    setState(() => socialSection = value);
+    goToPage(social: value);
   }
 
   Widget header(String title, {Widget? action}) => Padding(
