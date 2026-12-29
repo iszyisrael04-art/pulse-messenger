@@ -19,7 +19,7 @@ class PulseEventBrandingForm extends StatefulWidget {
   });
   final Widget currentLogo;
   final Future<PulseBrandImage?> Function() chooseImage;
-  final Future<void> Function(PulseBrandImage image, String title, int days)
+  final Future<void> Function(PulseBrandImage image, String title, int days, String themeKey)
   save;
   final Future<void> Function() restore;
   final String initialTitle, initialThemeKey;
