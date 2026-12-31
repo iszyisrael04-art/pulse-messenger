@@ -91,12 +91,23 @@ class PulseRepository extends ChangeNotifier {
     final cache = await vault.read(key: _cacheKey);
     if (cache != null) {
       final c = jsonDecode(cache) as Row;
-      chats = (c['chats'] as List).cast<Row>();
+      chats = (c['chats'] as List? ?? []).cast<Row>();
       chatSummaries = {
         for (final row in (c['summaries'] as List? ?? []))
           row['chat_id'] as String: Map<String, dynamic>.from(row as Map),
       };
-      for (final p in (c['profiles'] as List).cast<Row>()) {
+      final now = DateTime.now().toUtc();
+      statuses = (c['statuses'] as List? ?? [])
+          .cast<Row>()
+          .where((item) {
+            final expiry = DateTime.tryParse(item['expires_at']?.toString() ?? '');
+            return expiry != null && expiry.isAfter(now);
+          })
+          .toList();
+      channels = (c['channels'] as List? ?? []).cast<Row>();
+      followers = (c['followers'] as List? ?? []).cast<Row>();
+      posts = (c['posts'] as List? ?? []).cast<Row>();
+      for (final p in (c['profiles'] as List? ?? []).cast<Row>()) {
         profiles[p['id']] = p;
       }
       me = profiles[uid];
@@ -276,6 +287,10 @@ class PulseRepository extends ChangeNotifier {
           'chats': chats,
           'summaries': chatSummaries.values.toList(),
           'profiles': profiles.values.toList(),
+          'statuses': statuses,
+          'channels': channels,
+          'followers': followers,
+          'posts': posts,
         }),
       );
       if (activeChat != null) {

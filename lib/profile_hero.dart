@@ -14,6 +14,8 @@ class PulseProfileHero extends StatelessWidget {
     required this.likes,
     this.liveLikes = 0,
     required this.actions,
+    this.onFollowingTap,
+    this.onFollowersTap,
     this.verified = false,
     this.onEdit,
     this.signal,
@@ -22,6 +24,7 @@ class PulseProfileHero extends StatelessWidget {
   final String displayName, username;
   final Object? following, followers, likes, liveLikes;
   final List<Widget> actions;
+  final VoidCallback? onFollowingTap, onFollowersTap;
   final bool verified;
   final VoidCallback? onEdit;
   final String? signal;
@@ -46,30 +49,41 @@ class PulseProfileHero extends StatelessWidget {
           for (final entry in entries)
             SizedBox(
               width: itemWidth,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      compactProfileCount(entry.value),
-                      style: const TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.w800,
+              child: InkWell(
+                onTap: entry.key == 'Following'
+                    ? onFollowingTap
+                    : entry.key == 'Followers'
+                        ? onFollowersTap
+                        : null,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          compactProfileCount(entry.value),
+                          style: const TextStyle(
+                            fontSize: 25,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 4),
+                      Text(
+                        entry.key,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    entry.key,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
         ],

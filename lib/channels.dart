@@ -1301,8 +1301,26 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
   }
 
   void changed() {
-    if (mounted)
-      setState(() => connected = room.connectionState.name == 'connected');
+    if (!mounted) return;
+    final isConnected = room.connectionState.name == 'connected';
+    setState(() => connected = isConnected);
+    // A queued like burst can be waiting while LiveKit reconnects. The retry
+    // worker intentionally pauses while disconnected, so restart it as soon
+    // as the media room is usable again.
+    if (isConnected &&
+        (liveLikeQueue.isNotEmpty || pendingLiveLikes > 0) &&
+        !liveEnded &&
+        !ending) {
+      likeFlushTimer?.cancel();
+      likeFlushTimer = Timer(const Duration(milliseconds: 120), () {
+        if (!mounted || !connected || liveEnded || ending) return;
+        if (pendingLiveLikes > 0) {
+          _queueLiveLikeBurst();
+        } else {
+          unawaited(_flushLiveLikeBursts());
+        }
+      });
+    }
   }
 
   Future<void> connect() async {

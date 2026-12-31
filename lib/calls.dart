@@ -487,13 +487,10 @@ class _PulseCallScreenState extends State<PulseCallScreen>
               : WakelockPlus.disable())
           .catchError((_) {}),
     );
-    // The current Android beta releases media in background; no foreground-call
-    // service or system picture-in-picture is implied by this in-call preview.
-    if (Platform.isAndroid &&
-        lifecycle == AppLifecycleState.paused &&
-        !ending) {
-      unawaited(leave());
-    }
+    // Do not end a call merely because Android briefly pauses the activity
+    // (permission sheets, app switching, notification shade, or multitasking).
+    // The LiveKit room remains responsible for its reconnect lifecycle. The OS
+    // may still suspend camera/microphone access while Pulse is backgrounded.
   }
 
   @override

@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'appeals.dart';
 
 class PulseAccountGate extends StatefulWidget {
@@ -23,6 +26,47 @@ class _PulseAccountGateState extends State<PulseAccountGate>
   bool busy = false, leaving = false;
   String? error;
   Timer? timer;
+  static const vault = FlutterSecureStorage();
+  static const offlineGrace = Duration(hours: 24);
+
+  Future<bool> restoreVerifiedAccess() async {
+    final uid = Supabase.instance.client.auth.currentUser?.id;
+    if (uid == null) return false;
+    try {
+      final raw = await vault.read(key: 'pulse.account.status.$uid');
+      if (raw == null) return false;
+      final saved = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      if (saved['active'] != true) return false;
+      final checkedAt = DateTime.tryParse(saved['checked_at']?.toString() ?? '');
+      if (checkedAt == null) return false;
+      final age = DateTime.now().toUtc().difference(checkedAt.toUtc());
+      return !age.isNegative && age <= offlineGrace;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> cacheVerifiedAccess(Map<String, dynamic> value) async {
+    final uid = Supabase.instance.client.auth.currentUser?.id;
+    if (uid == null || value['active'] != true) return;
+    try {
+      await vault.write(
+        key: 'pulse.account.status.$uid',
+        value: jsonEncode({
+          ...value,
+          'checked_at': DateTime.now().toUtc().toIso8601String(),
+        }),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> clearVerifiedAccess() async {
+    final uid = Supabase.instance.client.auth.currentUser?.id;
+    if (uid == null) return;
+    try {
+      await vault.delete(key: 'pulse.account.status.$uid');
+    } catch (_) {}
+  }
   @override
   void initState() {
     super.initState();
@@ -50,23 +94,42 @@ class _PulseAccountGateState extends State<PulseAccountGate>
     if (busy || leaving) return;
     busy = true;
     try {
-      final r = await Supabase.instance.client.rpc('pulse_account_status');
+      final r = await Supabase.instance.client
+          .rpc('pulse_account_status')
+          .timeout(const Duration(seconds: 7));
       if (!mounted) return;
       final s = Map<String, dynamic>.from(r as Map);
       setState(() {
         status = s;
         error = null;
       });
-      if (s['active'] != true && !widget.appealMode) {
-        leaving = true;
-        await widget.onRestricted(s);
+      if (s['active'] == true) {
+        await cacheVerifiedAccess(s);
+      } else {
+        await clearVerifiedAccess();
+        if (!widget.appealMode) {
+          leaving = true;
+          await widget.onRestricted(s);
+        }
       }
-    } catch (_) {
-      if (mounted)
-        setState(
-          () => error =
-              'Account access could not be checked. Check your connection; this build also needs the approved backend upgrade.',
-        );
+    } catch (failure) {
+      final networkFailure = failure is TimeoutException ||
+          failure is SocketException ||
+          failure is HandshakeException ||
+          failure is HttpException;
+      final canUseVerifiedCache =
+          networkFailure && await restoreVerifiedAccess();
+      if (mounted) {
+        setState(() {
+          if (canUseVerifiedCache) {
+            status = {'active': true};
+            error = null;
+          } else {
+            error =
+                'Account access could not be checked. Connect to the internet and retry.';
+          }
+        });
+      }
     } finally {
       busy = false;
     }

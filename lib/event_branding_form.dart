@@ -15,13 +15,14 @@ class PulseEventBrandingForm extends StatefulWidget {
     required this.save,
     required this.restore,
     this.initialTitle = '',
+    this.initialThemeKey = 'pulse',
   });
   final Widget currentLogo;
   final Future<PulseBrandImage?> Function() chooseImage;
-  final Future<void> Function(PulseBrandImage image, String title, int days)
+  final Future<void> Function(PulseBrandImage image, String title, int days, String themeKey)
   save;
   final Future<void> Function() restore;
-  final String initialTitle;
+  final String initialTitle, initialThemeKey;
   @override
   State<PulseEventBrandingForm> createState() => _PulseEventBrandingFormState();
 }
@@ -32,11 +33,13 @@ class _PulseEventBrandingFormState extends State<PulseEventBrandingForm> {
   final days = TextEditingController(text: '7');
   PulseBrandImage? image;
   bool busy = false;
+  late String themeKey;
   String? message;
   @override
   void initState() {
     super.initState();
     title = TextEditingController(text: widget.initialTitle);
+    themeKey = widget.initialThemeKey;
   }
 
   @override
@@ -84,13 +87,14 @@ class _PulseEventBrandingFormState extends State<PulseEventBrandingForm> {
           image!,
           title.text.trim(),
           int.parse(days.text.trim()),
+          themeKey,
         );
       }
       if (mounted)
         setState(() {
           message = restore
-              ? 'Original Pulse logo restored.'
-              : 'Event icon saved. Home and in-app splash updated.';
+              ? 'Original Pulse logo and colours restored.'
+              : 'Event branding saved. Pulse colours update for everyone until expiry.';
           if (restore) {
             image = null;
             title.clear();
@@ -109,7 +113,7 @@ class _PulseEventBrandingFormState extends State<PulseEventBrandingForm> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Change Pulse icons')),
+    appBar: AppBar(title: const Text('Event branding')),
     body: Form(
       key: form,
       child: ListView(
@@ -146,6 +150,25 @@ class _PulseEventBrandingFormState extends State<PulseEventBrandingForm> {
             ),
             validator: (v) =>
                 (v ?? '').trim().isEmpty ? 'Enter an event name.' : null,
+          ),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String>(
+            value: themeKey,
+            decoration: const InputDecoration(labelText: 'Event colour theme'),
+            items: const [
+              DropdownMenuItem(value: 'pulse', child: Text('Pulse · teal / violet / coral')),
+              DropdownMenuItem(value: 'christmas', child: Text('Christmas · emerald / red / gold')),
+              DropdownMenuItem(value: 'new_year', child: Text('New Year · navy / gold / silver')),
+              DropdownMenuItem(value: 'valentine', child: Text('Valentine · rose / burgundy / cream')),
+            ],
+            onChanged: busy ? null : (value) {
+              if (value != null) setState(() => themeKey = value);
+            },
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'The selected palette updates Pulse colours for everyone while this event is active.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
           TextFormField(

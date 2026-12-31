@@ -13,6 +13,7 @@ import 'security.dart';
 import 'notifications.dart';
 import 'push.dart';
 import 'appearance.dart';
+import 'event_branding.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,8 +57,19 @@ class _PulseStartupState extends State<PulseStartup> {
         Supabase.instance.client.auth.currentUser?.id,
       );
       if (!const bool.fromEnvironment('PULSE_STAFF')) {
-        await PulseNotifications.instance.initialize();
-        await PulsePush.instance.initialize();
+        // Notification registration is optional at boot. A temporary offline
+        // network or unavailable push service must not prevent the cached
+        // session and locally available Pulse screens from opening.
+        try {
+          await PulseNotifications.instance
+              .initialize()
+              .timeout(const Duration(seconds: 4));
+        } catch (_) {}
+        try {
+          await PulsePush.instance
+              .initialize()
+              .timeout(const Duration(seconds: 5));
+        } catch (_) {}
       }
       if (mounted) setState(() => ready = true);
     } catch (e) {
@@ -111,6 +123,7 @@ class _PulseAppState extends State<PulseApp> {
   @override
   void initState() {
     super.initState();
+    PulseEventBranding.instance.start();
     previousUid = Supabase.instance.client.auth.currentUser?.id;
     auth = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
       final currentUid = Supabase.instance.client.auth.currentUser?.id;
@@ -131,8 +144,10 @@ class _PulseAppState extends State<PulseApp> {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: appearance,
-    builder: (_, __) => MaterialApp(
+    animation: Listenable.merge([appearance, PulseEventBranding.instance]),
+    builder: (_, __) {
+      final branding = PulseEventBranding.instance;
+      return MaterialApp(
       debugShowCheckedModeBanner: false,
       navigatorKey: navigator,
       title: staffApp
@@ -140,8 +155,18 @@ class _PulseAppState extends State<PulseApp> {
           : Platform.isWindows
           ? 'Pulse'
           : 'PULSE',
-      theme: appearance.theme(Brightness.light),
-      darkTheme: appearance.theme(Brightness.dark),
+      theme: appearance.theme(
+        Brightness.light,
+        primaryOverride: branding.primaryColor,
+        secondaryOverride: branding.secondaryColor,
+        accentOverride: branding.accentColor,
+      ),
+      darkTheme: appearance.theme(
+        Brightness.dark,
+        primaryOverride: branding.primaryColor,
+        secondaryOverride: branding.secondaryColor,
+        accentOverride: branding.accentColor,
+      ),
       themeMode: appearance.mode,
       themeAnimationDuration:
           MediaQueryData.fromView(View.of(context)).disableAnimations
@@ -202,6 +227,7 @@ class _PulseAppState extends State<PulseApp> {
                       ),
               ),
       ),
-    ),
+    );
+    },
   );
 }

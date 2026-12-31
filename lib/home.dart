@@ -1163,7 +1163,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> selectSocial(int value) async {
-    await PulseMedia.pauseAll();
+    // Pause media in the background; don't make page navigation wait for it.
+    unawaited(PulseMedia.pauseAll());
     if (!mounted) return;
     if (repo.me == null || repo.me!['username'] == null) return;
     if (value == 2) {
