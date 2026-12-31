@@ -20,8 +20,15 @@ class PulseMedia {
 
   static Future<void> _activation = Future<void>.value();
   static Future<void> pauseAll() async {
-    if (active != null) markAutomaticPause(active!);
-    await active?.pause();
+    final player = active;
+    if (player == null) return;
+    markAutomaticPause(player);
+    // A stalled media backend must never hold navigation or page transitions.
+    try {
+      await player.pause().timeout(const Duration(milliseconds: 500));
+    } catch (_) {
+      // Navigation remains available even if the player cannot acknowledge pause.
+    }
   }
 
   static Future<void> activate(Player player) {
